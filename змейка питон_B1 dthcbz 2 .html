@@ -1,0 +1,1380 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Змейка — Викторина по Python</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+    * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+    html, body {
+        margin: 0; padding: 0;
+        width: 100%; height: 100%;
+        overflow: hidden;
+        background: var(--bg);
+        font-family: 'Nunito', 'Segoe UI', Roboto, sans-serif;
+        overscroll-behavior: none;
+        touch-action: manipulation;
+    }
+    body {
+        display: flex; align-items: center; justify-content: center;
+        padding: 8px;
+        position: relative;
+    }
+    body::before {
+        content: '';
+        position: fixed; inset: 0;
+        background-image:
+            radial-gradient(circle at 20% 20%, var(--glow1) 0, transparent 40%),
+            radial-gradient(circle at 80% 80%, var(--glow2) 0, transparent 40%),
+            linear-gradient(0deg, transparent 24%, var(--gridline) 25%, var(--gridline) 26%, transparent 27%, transparent 74%, var(--gridline) 75%, var(--gridline) 76%, transparent 77%),
+            linear-gradient(90deg, transparent 24%, var(--gridline) 25%, var(--gridline) 26%, transparent 27%, transparent 74%, var(--gridline) 75%, var(--gridline) 76%, transparent 77%);
+        background-size: 100% 100%, 100% 100%, 48px 48px, 48px 48px;
+        pointer-events: none;
+        z-index: 0;
+    }
+
+    .game-wrapper {
+        position: relative;
+        z-index: 1;
+        background: #FFFFFF;
+        border-radius: 24px;
+        padding: 14px 18px;
+        box-shadow: 0 8px 24px var(--shadow), 0 1px 4px var(--shadowSoft);
+        border: 1px solid var(--border);
+        display: grid;
+        grid-template-rows: 40px 76px 1fr 44px 44px;
+        gap: 6px;
+        width: min(98vw, 98dvh);
+        height: min(98vw, 98dvh);
+        max-width: 98vw;
+        max-height: 98dvh;
+    }
+
+    .top-bar {
+        display: flex; align-items: center; justify-content: space-between;
+        padding: 0 4px;
+        gap: 8px;
+        flex-wrap: nowrap;
+        overflow: hidden;
+    }
+    .lives { display: flex; gap: 5px; align-items: center; flex-shrink: 0; }
+    .heart-svg {
+        width: clamp(18px, 3vh, 28px);
+        height: clamp(18px, 3vh, 28px);
+        transition: 0.2s;
+    }
+    .heart-svg.lost { opacity: 0.25; filter: grayscale(1); }
+    .score-box {
+        background: var(--soft);
+        border-radius: 60px;
+        padding: 4px 12px;
+        color: #434343;
+        font-weight: 800;
+        font-size: clamp(0.8rem, 2.2vh, 1.1rem);
+        border: 1px solid var(--border);
+        display: flex; align-items: center; gap: 5px;
+        white-space: nowrap;
+        flex-shrink: 0;
+    }
+    .score-box .score-label { color: var(--accent); font-size: 0.85em; font-weight: 700; }
+    .high-score {
+        background: #FFFFFF; color: var(--accent);
+        padding: 4px 10px; border-radius: 40px;
+        font-weight: 700; font-size: clamp(0.7rem, 2vh, 0.9rem);
+        border: 2px solid var(--border);
+        white-space: nowrap;
+        flex-shrink: 0;
+    }
+    .high-score span { color: #434343; }
+
+    .question-bar {
+        background: linear-gradient(135deg, var(--accent) 0%, var(--accent2) 100%);
+        border-radius: 14px;
+        padding: 6px 16px;
+        box-shadow: 0 4px 14px var(--shadow);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+    }
+    .question-text {
+        color: #FFFFFF;
+        font-weight: 800;
+        font-size: clamp(0.85rem, 2.4vh, 1.2rem);
+        letter-spacing: 0.3px;
+        line-height: 1.25;
+        text-align: center;
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        max-width: 100%;
+        word-break: break-word;
+    }
+    .question-text .q-num {
+        display: inline-block;
+        background: rgba(255,255,255,0.22);
+        border-radius: 30px;
+        padding: 1px 10px;
+        font-size: 0.75em;
+        margin-right: 8px;
+        font-weight: 700;
+        vertical-align: middle;
+    }
+    .question-text .q-level {
+        display: inline-block;
+        background: rgba(255,255,255,0.18);
+        border-radius: 30px;
+        padding: 1px 8px;
+        font-size: 0.7em;
+        margin-left: 8px;
+        font-weight: 700;
+        vertical-align: middle;
+    }
+
+    .canvas-container {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        overflow: hidden;
+        min-height: 0;
+        min-width: 0;
+    }
+    canvas {
+        display: block;
+        background: var(--canvasBg);
+        border-radius: 16px;
+        border: 2px solid var(--border);
+        box-shadow: inset 0 2px 8px var(--shadowSoft);
+        outline: none;
+        image-rendering: crisp-edges;
+        cursor: crosshair;
+        -webkit-touch-callout: none;
+        touch-action: none;
+    }
+    canvas:focus { border-color: var(--accent); }
+
+    .status {
+        font-size: clamp(0.75rem, 2vh, 1rem);
+        color: #434343; font-weight: 700;
+        text-align: center;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        line-height: 1.25;
+        padding: 0 4px;
+    }
+    .status.error { color: #E5484D; }
+    .status.success { color: #18BF88; }
+
+    .controls {
+        display: flex; justify-content: space-between; align-items: center;
+        padding: 0 4px;
+        gap: 10px;
+    }
+    .restart-btn {
+        background: var(--accent);
+        border: none; color: #FFFFFF;
+        font-family: 'Nunito', sans-serif;
+        font-weight: 800;
+        font-size: max(16px, 0.9rem);
+        padding: 7px 18px;
+        border-radius: 13px;
+        letter-spacing: 0.5px;
+        cursor: pointer;
+        transition: background 0.15s, transform 0.1s, box-shadow 0.15s;
+        box-shadow: 0 3px 0 var(--accentDark), 0 5px 12px var(--shadow);
+        white-space: nowrap;
+        min-height: 44px;
+    }
+    .restart-btn:hover { filter: brightness(1.12); }
+    .restart-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--accentDark), 0 3px 8px var(--shadow); }
+    .restart-btn:focus-visible { outline: 3px solid var(--accent2); outline-offset: 2px; }
+
+    .hint {
+        color: #434343; opacity: 0.65;
+        font-size: clamp(0.6rem, 1.5vh, 0.75rem);
+        font-weight: 600;
+        display: flex; gap: 4px; flex-wrap: nowrap;
+        align-items: center;
+        overflow: hidden;
+    }
+    .hint kbd {
+        background: var(--soft);
+        padding: 1px 6px;
+        border-radius: 6px;
+        font-family: 'Courier New', monospace;
+        font-weight: 700;
+        color: var(--accent);
+        border: 1px solid var(--border);
+        font-size: 0.9em;
+        white-space: nowrap;
+    }
+
+    .modal-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(67, 67, 67, 0.45);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 100;
+        padding: 16px;
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity 0.25s ease, visibility 0.25s ease;
+    }
+    .modal-overlay.visible {
+        opacity: 1;
+        visibility: visible;
+    }
+    .modal-card {
+        background: #FFFFFF;
+        border-radius: 24px;
+        border: 1px solid var(--border);
+        box-shadow: 0 20px 50px var(--shadow), 0 4px 12px rgba(0,0,0,0.08);
+        padding: 32px 28px 28px;
+        width: 100%;
+        max-width: 440px;
+        text-align: center;
+        transform: translateY(12px) scale(0.97);
+        transition: transform 0.25s ease;
+        position: relative;
+    }
+    .modal-overlay.visible .modal-card {
+        transform: translateY(0) scale(1);
+    }
+    .modal-title {
+        font-size: clamp(1.4rem, 3.6vh, 1.9rem);
+        font-weight: 800;
+        color: #434343;
+        margin: 0 0 4px;
+        line-height: 1.2;
+    }
+    .modal-subtitle {
+        font-size: clamp(0.9rem, 2.2vh, 1.05rem);
+        color: #434343;
+        opacity: 0.7;
+        font-weight: 600;
+        margin: 0 0 20px;
+    }
+    .result-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-bottom: 22px;
+    }
+    .result-item {
+        background: var(--soft);
+        border-radius: 14px;
+        padding: 14px 10px;
+        border: 1px solid var(--border);
+    }
+    .result-item .result-value {
+        font-size: clamp(1.3rem, 3.4vh, 1.7rem);
+        font-weight: 800;
+        color: var(--accent);
+        line-height: 1.1;
+    }
+    .result-item .result-label {
+        font-size: clamp(0.7rem, 1.7vh, 0.85rem);
+        color: #434343;
+        opacity: 0.7;
+        font-weight: 700;
+        margin-top: 4px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+    .result-item.accent {
+        background: linear-gradient(135deg, var(--accent) 0%, var(--accent2) 100%);
+        border: none;
+    }
+    .result-item.accent .result-value,
+    .result-item.accent .result-label {
+        color: #FFFFFF;
+        opacity: 1;
+    }
+    .modal-actions {
+        display: flex;
+        gap: 10px;
+        justify-content: center;
+        flex-wrap: wrap;
+    }
+    .modal-btn-primary {
+        background: var(--accent);
+        border: none; color: #FFFFFF;
+        font-family: 'Nunito', sans-serif;
+        font-weight: 800;
+        font-size: max(16px, 1.1rem);
+        padding: 12px 28px;
+        border-radius: 14px;
+        cursor: pointer;
+        transition: background 0.15s, transform 0.1s, box-shadow 0.15s;
+        box-shadow: 0 4px 0 var(--accentDark), 0 6px 14px var(--shadow);
+        flex: 1;
+        min-width: 180px;
+        min-height: 44px;
+    }
+    .modal-btn-primary:hover { filter: brightness(1.12); }
+    .modal-btn-primary:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--accentDark), 0 4px 10px var(--shadow); }
+    .modal-btn-primary:focus-visible { outline: 3px solid var(--accent2); outline-offset: 2px; }
+
+    /* ===== Экран выбора вида змейки ===== */
+    .style-modal .modal-card { max-width: 520px; }
+    .style-options {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+        margin: 18px 0 22px;
+    }
+    @media (max-width: 460px) {
+        .style-options { grid-template-columns: 1fr; }
+    }
+    .style-option {
+        background: var(--soft);
+        border: 2px solid var(--border);
+        border-radius: 18px;
+        padding: 16px 14px;
+        cursor: pointer;
+        transition: border-color 0.15s, transform 0.1s, box-shadow 0.15s;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+        min-height: 44px;
+    }
+    .style-option:hover { border-color: var(--accent); }
+    .style-option:active { transform: scale(0.98); }
+    .style-option.selected {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px var(--shadow);
+    }
+    .style-option canvas {
+        width: 120px; height: 60px;
+        border: none; box-shadow: none;
+        background: transparent;
+        pointer-events: none;
+    }
+    .style-option .style-name {
+        font-weight: 800;
+        color: #434343;
+        font-size: 1rem;
+    }
+    .style-option .style-desc {
+        font-weight: 600;
+        color: #434343;
+        opacity: 0.65;
+        font-size: 0.8rem;
+        text-align: center;
+    }
+
+    @media (max-width: 600px) {
+        .hint { display: none; }
+        .game-wrapper {
+            padding: 10px 12px;
+            border-radius: 18px;
+            grid-template-rows: 36px 66px 1fr 38px 38px;
+            gap: 5px;
+        }
+    }
+</style>
+</head>
+<body>
+<div class="game-wrapper" id="gameWrapper">
+    <div class="top-bar">
+        <div class="lives" id="livesDisplay" aria-label="Жизни">
+            <svg class="heart-svg" viewBox="0 0 24 24" fill="#FF8B3D"><path d="M12 21s-6.716-4.35-9.428-7.062C.86 12.226.5 10.835.5 9.5.5 6.462 2.962 4 6 4c1.74 0 3.41.81 4.5 2.09A5.99 5.99 0 0 1 15 4c3.038 0 5.5 2.462 5.5 5.5 0 1.335-.36 2.726-2.072 4.438C15.716 16.65 12 21 12 21z"/></svg>
+            <svg class="heart-svg" viewBox="0 0 24 24" fill="#FF8B3D"><path d="M12 21s-6.716-4.35-9.428-7.062C.86 12.226.5 10.835.5 9.5.5 6.462 2.962 4 6 4c1.74 0 3.41.81 4.5 2.09A5.99 5.99 0 0 1 15 4c3.038 0 5.5 2.462 5.5 5.5 0 1.335-.36 2.726-2.072 4.438C15.716 16.65 12 21 12 21z"/></svg>
+            <svg class="heart-svg" viewBox="0 0 24 24" fill="#FF8B3D"><path d="M12 21s-6.716-4.35-9.428-7.062C.86 12.226.5 10.835.5 9.5.5 6.462 2.962 4 6 4c1.74 0 3.41.81 4.5 2.09A5.99 5.99 0 0 1 15 4c3.038 0 5.5 2.462 5.5 5.5 0 1.335-.36 2.726-2.072 4.438C15.716 16.65 12 21 12 21z"/></svg>
+        </div>
+        <div class="score-box"><span class="score-label">Счёт</span><span id="scoreDisplay">0</span></div>
+        <div class="high-score">Рекорд: <span id="highScoreDisplay">0</span></div>
+    </div>
+
+    <div class="question-bar">
+        <div class="question-text" id="questionText">Загрузка...</div>
+    </div>
+
+    <div class="canvas-container" id="canvasContainer">
+        <canvas id="gameCanvas" tabindex="0" aria-label="Игровое поле змейки"></canvas>
+    </div>
+
+    <div class="status" id="statusMessage" aria-live="polite"></div>
+
+    <div class="controls">
+        <button class="restart-btn" id="restartButton">Заново</button>
+        <div class="hint">
+            <kbd>←↑↓→</kbd>
+            <kbd>WASD / ЦФЫВ</kbd>
+            <kbd>Свайп</kbd>
+        </div>
+    </div>
+</div>
+
+<!-- Модалка результатов -->
+<div class="modal-overlay" id="resultModal" role="dialog" aria-modal="true" aria-labelledby="resultTitle" aria-describedby="resultSubtitle">
+    <div class="modal-card">
+        <h2 class="modal-title" id="resultTitle">Игра окончена</h2>
+        <p class="modal-subtitle" id="resultSubtitle">Жизни закончились. Вот твой результат:</p>
+        <div class="result-grid">
+            <div class="result-item accent">
+                <div class="result-value" id="resultScore">0</div>
+                <div class="result-label">Счёт</div>
+            </div>
+            <div class="result-item">
+                <div class="result-value" id="resultHighScore">0</div>
+                <div class="result-label">Рекорд</div>
+            </div>
+            <div class="result-item">
+                <div class="result-value" id="resultQuestion">0</div>
+                <div class="result-label">Вопрос</div>
+            </div>
+            <div class="result-item">
+                <div class="result-value" id="resultCorrect">0</div>
+                <div class="result-label">Верных</div>
+            </div>
+        </div>
+        <div class="modal-actions">
+            <button class="modal-btn-primary" id="modalRestartButton">Попробовать ещё раз</button>
+        </div>
+    </div>
+</div>
+
+<!-- Модалка выбора вида змейки -->
+<div class="modal-overlay style-modal visible" id="styleModal" role="dialog" aria-modal="true" aria-labelledby="styleTitle">
+    <div class="modal-card">
+        <h2 class="modal-title" id="styleTitle">Выбери вид змейки</h2>
+        <p class="modal-subtitle">Это можно изменить позже — при нажатии «Заново»</p>
+        <div class="style-options">
+            <div class="style-option" data-style="round" tabindex="0">
+                <canvas width="120" height="60" data-preview="round"></canvas>
+                <div class="style-name">Классика</div>
+                <div class="style-desc">Круглые сегменты</div>
+            </div>
+            <div class="style-option" data-style="square" tabindex="0">
+                <canvas width="120" height="60" data-preview="square"></canvas>
+                <div class="style-name">Квадраты</div>
+                <div class="style-desc">Закруглённые квадраты, голова темнее</div>
+            </div>
+        </div>
+        <div class="modal-actions">
+            <button class="modal-btn-primary" id="styleConfirmButton">Начать игру</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function() {
+        const GRID_SIZE = 20;
+        const TICK_INTERVAL_MS = 150;
+        const MAX_LIVES = 3;
+        const WRONG_ANSWER_DELAY_MS = 900; // задержка после неверного ответа
+
+        /* ===== Вопросы по Python (всегда 4 варианта) ===== */
+        const QUESTIONS = [
+            { text: 'Какая команда выводит текст на экран?', options: ['print("Привет")', 'input("Привет")', 'echo("Привет")', 'write("Привет")'], correct: 0 },
+            { text: 'Какая команда считывает строку с клавиатуры?', options: ['print()', 'input()', 'read()', 'scan()'], correct: 1 },
+            { text: 'Какая команда преобразует строку в целое число?', options: ['int("5")', 'str("5")', 'float("5")', 'bool("5")'], correct: 0 },
+            { text: 'Какая команда возвращает длину строки или списка?', options: ['size()', 'len()', 'count()', 'length()'], correct: 1 },
+            { text: 'Какая команда добавляет элемент в конец списка?', options: ['append()', 'add()', 'push()', 'insert()'], correct: 0 },
+            { text: 'Какая команда превращает число в строку?', options: ['str()', 'int()', 'float()', 'repr()'], correct: 0 },
+            { text: 'Какая команда создаёт диапазон чисел?', options: ['range()', 'list()', 'seq()', 'span()'], correct: 0 },
+            { text: 'Какая команда возвращает количество элементов в списке a?', options: ['len(a)', 'a.len()', 'a.count()', 'a.size()'], correct: 0 },
+            { text: 'Какая команда получает первый символ строки s?', options: ['s[0]', 's[1]', 's[-1]', 's.first()'], correct: 0 },
+            { text: 'Какая команда получает последний символ строки s?', options: ['s[0]', 's[-1]', 's[len(s)]', 's.last()'], correct: 1 },
+            { text: 'Какая команда возвращает вещественное число (float)?', options: ['int(5)', 'float(5)', 'str(5)', 'bool(5)'], correct: 1 },
+            { text: 'Какая команда создаёт цикл по последовательности?', options: ['while', 'for', 'loop', 'repeat'], correct: 1 },
+            { text: 'Какая команда выполняет блок кода при истинном условии?', options: ['if', 'else', 'elif', 'case'], correct: 0 },
+            { text: 'Какая команда выполняет блок кода, если условие ложно?', options: ['if', 'else', 'for', 'elif'], correct: 1 },
+            { text: 'Какая команда возвращает значение из функции?', options: ['print', 'return', 'yield', 'break'], correct: 1 },
+            { text: 'Какая команда объявляет функцию?', options: ['def', 'func', 'function', 'lambda'], correct: 0 },
+            { text: 'Какая команда округляет число?', options: ['round()', 'ceil()', 'abs()', 'floor()'], correct: 0 },
+            { text: 'Какая команда берёт срез строки s с 1-го по 3-й символ (не включая 4-й)?', options: ['s[1:4]', 's[1:3]', 's[1-4]', 's[1..4]'], correct: 0 },
+            { text: 'Какая команда берёт второй символ строки s?', options: ['s[1]', 's[2]', 's[-2]', 's[0]'], correct: 0 },
+            { text: 'Какая команда берёт срез списка a с 0-го по 2-й элемент (не включая 3-й)?', options: ['a[0:3]', 'a[0:2]', 'a[1:3]', 'a[0-3]'], correct: 0 },
+            { text: 'Какая команда создаёт пустой список?', options: ['list[]', '[]', '{}', '()'], correct: 1 },
+            { text: 'Какая команда берёт первый символ строки s?', options: ['s[0]', 's[1]', 's[-1]', 's.first'], correct: 0 },
+            { text: 'Какая команда возвращает срез списка a с 2-го по 4-й элемент включительно?', options: ['a[2:5]', 'a[2:4]', 'a[2-5]', 'a[3:5]'], correct: 0 },
+            { text: 'Какая команда переворачивает строку s?', options: ['s.reverse()', 's[::-1]', 's[-1:0]', 'reversed(s)'], correct: 1 },
+            { text: 'Какая команда проверяет, что число чётное?', options: ['n % 2 == 0', 'n / 2 == 0', 'n // 2 == 0', 'n % 2 == 1'], correct: 0 },
+            { text: 'Какая команда вставляет значение переменной name в f-строку?', options: ['f"Привет, name!"', 'f"Привет, {name}!"', '"Привет, {name}!"', 'f"Привет, (name)!"'], correct: 1 },
+            { text: 'Какая команда получает элемент списка a по индексу 2?', options: ['a[2]', 'a(2)', 'a.2', 'a->2'], correct: 0 },
+            { text: 'Какая команда выполняет блок кода несколько раз, пока условие истинно?', options: ['for', 'while', 'if', 'repeat'], correct: 1 },
+            { text: 'Какая команда проверяет несколько условий по очереди после if?', options: ['else', 'elif', 'elseif', 'case'], correct: 1 },
+            { text: 'Какая команда берёт срез строки s с начала до 3-го символа (не включая 4-й)?', options: ['s[:4]', 's[4:]', 's[:3]', 's[3:]'], correct: 0 }
+        ];
+
+        /* ===== 8 контрастных «природных» палитр ===== */
+        const PALETTES = [
+            { accent: '#27AE60', accent2: '#2ECC71', accentDark: '#1E8449', bg: '#EAFBF0', soft: '#E3F8EC', border: '#C8F0D8', canvasBg: '#F4FDF7', shadow: 'rgba(39,174,96,0.28)', shadowSoft: 'rgba(39,174,96,0.07)', glow1: 'rgba(39,174,96,0.07)', glow2: 'rgba(46,204,113,0.07)', gridline: 'rgba(39,174,96,0.04)' },
+            { accent: '#2980B9', accent2: '#3498DB', accentDark: '#1F618D', bg: '#EAF4FB', soft: '#E3F0FA', border: '#C8E1F5', canvasBg: '#F4FAFE', shadow: 'rgba(41,128,185,0.28)', shadowSoft: 'rgba(41,128,185,0.07)', glow1: 'rgba(41,128,185,0.07)', glow2: 'rgba(52,152,219,0.07)', gridline: 'rgba(41,128,185,0.04)' },
+            { accent: '#8E44AD', accent2: '#9B59B6', accentDark: '#6C3483', bg: '#F6EEFA', soft: '#F1E6F7', border: '#E4D2EE', canvasBg: '#FBF7FD', shadow: 'rgba(142,68,173,0.28)', shadowSoft: 'rgba(142,68,173,0.07)', glow1: 'rgba(142,68,173,0.07)', glow2: 'rgba(155,89,182,0.07)', gridline: 'rgba(142,68,173,0.04)' },
+            { accent: '#D35400', accent2: '#E67E22', accentDark: '#A04000', bg: '#FDF1E7', soft: '#FBE9DA', border: '#F5D5BC', canvasBg: '#FEF8F2', shadow: 'rgba(211,84,0,0.28)', shadowSoft: 'rgba(211,84,0,0.07)', glow1: 'rgba(211,84,0,0.07)', glow2: 'rgba(230,126,34,0.07)', gridline: 'rgba(211,84,0,0.04)' },
+            { accent: '#C0392B', accent2: '#E74C3C', accentDark: '#922B21', bg: '#FCEDEB', soft: '#FBE4E0', border: '#F3CFC9', canvasBg: '#FEF7F6', shadow: 'rgba(192,57,43,0.28)', shadowSoft: 'rgba(192,57,43,0.07)', glow1: 'rgba(192,57,43,0.07)', glow2: 'rgba(231,76,60,0.07)', gridline: 'rgba(192,57,43,0.04)' },
+            { accent: '#00838F', accent2: '#00ACC1', accentDark: '#005F6B', bg: '#E6F6F8', soft: '#DFF2F5', border: '#C2E6EB', canvasBg: '#F3FBFC', shadow: 'rgba(0,131,143,0.28)', shadowSoft: 'rgba(0,131,143,0.07)', glow1: 'rgba(0,131,143,0.07)', glow2: 'rgba(0,172,193,0.07)', gridline: 'rgba(0,131,143,0.04)' },
+            { accent: '#B8860B', accent2: '#D4AC0D', accentDark: '#7D5A00', bg: '#FDF9E8', soft: '#FBF4D6', border: '#F2E4A8', canvasBg: '#FEFCF3', shadow: 'rgba(184,134,11,0.28)', shadowSoft: 'rgba(184,134,11,0.07)', glow1: 'rgba(184,134,11,0.07)', glow2: 'rgba(212,172,13,0.07)', gridline: 'rgba(184,134,11,0.04)' },
+            { accent: '#6C3483', accent2: '#8E44AD', accentDark: '#4A1F5C', bg: '#F3ECF7', soft: '#EDE2F3', border: '#DCCBE6', canvasBg: '#F9F5FC', shadow: 'rgba(108,52,131,0.28)', shadowSoft: 'rgba(108,52,131,0.07)', glow1: 'rgba(108,52,131,0.07)', glow2: 'rgba(142,68,173,0.07)', gridline: 'rgba(108,52,131,0.04)' }
+        ];
+
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const wrapper = document.getElementById('gameWrapper');
+        const canvasContainer = document.getElementById('canvasContainer');
+        const scoreDisplay = document.getElementById('scoreDisplay');
+        const highScoreDisplay = document.getElementById('highScoreDisplay');
+        const statusMessage = document.getElementById('statusMessage');
+        const restartButton = document.getElementById('restartButton');
+        const livesDisplay = document.getElementById('livesDisplay');
+        const questionText = document.getElementById('questionText');
+        const resultModal = document.getElementById('resultModal');
+        const modalRestartButton = document.getElementById('modalRestartButton');
+        const resultScore = document.getElementById('resultScore');
+        const resultHighScore = document.getElementById('resultHighScore');
+        const resultQuestion = document.getElementById('resultQuestion');
+        const resultCorrect = document.getElementById('resultCorrect');
+        const styleModal = document.getElementById('styleModal');
+        const styleConfirmButton = document.getElementById('styleConfirmButton');
+
+        let snake = [];
+        let direction = 'right';
+        let nextDirection = 'right';
+        let score = 0;
+        let highScore = 0;
+        let lives = MAX_LIVES;
+        let gameActive = false;
+        let gameInterval = null;
+        let questionIndex = 0;
+        let answerApples = [];
+        let correctAnswersCount = 0;
+        let lastFocusedElement = null;
+        let fieldSize = 0;
+        let currentPalette = null;
+        let preparedQuestion = null;
+        let snakeStyle = 'round'; // 'round' | 'square'
+        let frozenUntil = 0;      // время, до которого игра «заморожена» после ошибки
+
+        try {
+            const saved = localStorage.getItem('snakeHighScore');
+            if (saved) highScore = parseInt(saved, 10) || 0;
+        } catch(e) {}
+        highScoreDisplay.textContent = highScore;
+
+        /* ===== Палитра ===== */
+        function applyRandomPalette() {
+            currentPalette = PALETTES[Math.floor(Math.random() * PALETTES.length)];
+            const root = document.documentElement;
+            root.style.setProperty('--accent', currentPalette.accent);
+            root.style.setProperty('--accent2', currentPalette.accent2);
+            root.style.setProperty('--accentDark', currentPalette.accentDark);
+            root.style.setProperty('--bg', currentPalette.bg);
+            root.style.setProperty('--soft', currentPalette.soft);
+            root.style.setProperty('--border', currentPalette.border);
+            root.style.setProperty('--canvasBg', currentPalette.canvasBg);
+            root.style.setProperty('--shadow', currentPalette.shadow);
+            root.style.setProperty('--shadowSoft', currentPalette.shadowSoft);
+            root.style.setProperty('--glow1', currentPalette.glow1);
+            root.style.setProperty('--glow2', currentPalette.glow2);
+            root.style.setProperty('--gridline', currentPalette.gridline);
+        }
+
+        function getCurrentQuestion() {
+            return QUESTIONS[questionIndex % QUESTIONS.length];
+        }
+
+        function getLevel() {
+            if (score < 5) return 1;
+            if (score < 10) return 2;
+            return 3;
+        }
+
+        function getLevelOptionCount(level) {
+            return level === 1 ? 2 : level === 2 ? 3 : 4;
+        }
+
+        function getPreparedQuestion() {
+            const base = getCurrentQuestion();
+            const level = getLevel();
+            const targetCount = getLevelOptionCount(level);
+            const actualCount = Math.min(targetCount, base.options.length);
+
+            const correctIndex = base.correct;
+            const wrongIndices = base.options
+                .map((_, i) => i)
+                .filter(i => i !== correctIndex);
+
+            for (let i = wrongIndices.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [wrongIndices[i], wrongIndices[j]] = [wrongIndices[j], wrongIndices[i]];
+            }
+
+            const chosenWrong = wrongIndices.slice(0, actualCount - 1);
+            const chosenIndices = [correctIndex, ...chosenWrong];
+
+            for (let i = chosenIndices.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [chosenIndices[i], chosenIndices[j]] = [chosenIndices[j], chosenIndices[i]];
+            }
+
+            const options = chosenIndices.map(i => base.options[i]);
+            const correct = chosenIndices.indexOf(correctIndex);
+
+            return { text: base.text, options, correct, level };
+        }
+
+        function refreshPreparedQuestion() {
+            preparedQuestion = getPreparedQuestion();
+            showQuestionText(preparedQuestion);
+        }
+
+        function showQuestionText(q) {
+            const levelLabel = q.level === 1 ? '2 варианта' : q.level === 2 ? '3 варианта' : '4 варианта';
+            questionText.innerHTML =
+                `<span class="q-num">#${questionIndex + 1}</span>${q.text}` +
+                `<span class="q-level">${levelLabel}</span>`;
+        }
+
+        function placeAnswerApples(question) {
+            answerApples = [];
+            const occupied = new Set(snake.map(s => `${s.x},${s.y}`));
+            const options = question.options;
+
+            const indices = options.map((_, i) => i);
+            for (let i = indices.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [indices[i], indices[j]] = [indices[j], indices[i]];
+            }
+
+            const cell = fieldSize / GRID_SIZE;
+
+            for (const optIdx of indices) {
+                const val = options[optIdx];
+                const isCorrect = optIdx === question.correct;
+                const label = String(val);
+
+                const measureCanvas = document.createElement('canvas');
+                const measureCtx = measureCanvas.getContext('2d');
+                const fontSize = Math.max(11, cell * 0.52);
+                measureCtx.font = `800 ${fontSize}px "Nunito", Arial, sans-serif`;
+                const textWidth = measureCtx.measureText(label).width;
+                const paddingX = Math.max(8, cell * 0.3);
+                const paddingY = Math.max(5, cell * 0.2);
+                const labelW = textWidth + paddingX * 2;
+                const labelH = fontSize + paddingY * 2;
+                const labelCellsW = Math.ceil(labelW / cell);
+                const labelCellsH = Math.ceil(labelH / cell);
+
+                let placed = false;
+                let attempts = 0;
+                while (!placed && attempts < 3000) {
+                    const cx = Math.floor(Math.random() * GRID_SIZE);
+                    const cy = Math.floor(Math.random() * GRID_SIZE);
+                    const key = `${cx},${cy}`;
+                    if (occupied.has(key)) { attempts++; continue; }
+
+                    const head = snake[0];
+                    const dist = Math.abs(cx - head.x) + Math.abs(cy - head.y);
+                    if (dist < 2) { attempts++; continue; }
+
+                    let labelX = cx + 1;
+                    let labelY = cy;
+                    let labelFits = true;
+
+                    if (labelX + labelCellsW > GRID_SIZE) {
+                        labelX = cx - labelCellsW;
+                        if (labelX < 0) labelFits = false;
+                    }
+                    if (labelY + labelCellsH > GRID_SIZE) labelY = GRID_SIZE - labelCellsH;
+                    if (labelY < 0) labelY = 0;
+
+                    if (labelFits) {
+                        let overlapsSnake = false;
+                        for (let yy = labelY; yy < labelY + labelCellsH && !overlapsSnake; yy++) {
+                            for (let xx = labelX; xx < labelX + labelCellsW && !overlapsSnake; xx++) {
+                                if (snake.some(s => s.x === xx && s.y === yy)) overlapsSnake = true;
+                            }
+                        }
+                        let overlapsApple = false;
+                        for (const a of answerApples) {
+                            if (Math.abs(a.circleX - cx) < 2 && Math.abs(a.circleY - cy) < 2) overlapsApple = true;
+                            const aLabelX2 = a.labelX + a.labelCellsW;
+                            const aLabelY2 = a.labelY + a.labelCellsH;
+                            if (!(labelX + labelCellsW <= a.labelX || labelX >= aLabelX2 ||
+                                  labelY + labelCellsH <= a.labelY || labelY >= aLabelY2)) {
+                                if (Math.abs(labelX - a.labelX) < 2 && Math.abs(labelY - a.labelY) < 2) overlapsApple = true;
+                            }
+                        }
+
+                        if (!overlapsSnake && !overlapsApple) {
+                            occupied.add(key);
+                            for (let yy = labelY; yy < labelY + labelCellsH; yy++) {
+                                for (let xx = labelX; xx < labelX + labelCellsW; xx++) {
+                                    occupied.add(`${xx},${yy}`);
+                                }
+                            }
+                            answerApples.push({
+                                circleX: cx, circleY: cy,
+                                labelX, labelY,
+                                value: val, isCorrect,
+                                labelCellsW, labelCellsH,
+                                labelW, labelH
+                            });
+                            placed = true;
+                        }
+                    }
+                    attempts++;
+                }
+
+                if (!placed) {
+                    for (let yy = 0; yy < GRID_SIZE && !placed; yy++) {
+                        for (let xx = 0; xx < GRID_SIZE && !placed; xx++) {
+                            const key = `${xx},${yy}`;
+                            if (!occupied.has(key)) {
+                                occupied.add(key);
+                                answerApples.push({
+                                    circleX: xx, circleY: yy,
+                                    labelX: xx + 1, labelY: yy,
+                                    value: val, isCorrect,
+                                    labelCellsW: 0, labelCellsH: 0,
+                                    labelW: 0, labelH: 0
+                                });
+                                placed = true;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        function updateLivesUI() {
+            const hearts = livesDisplay.querySelectorAll('.heart-svg');
+            hearts.forEach((h, i) => {
+                if (i < lives) {
+                    h.classList.remove('lost');
+                    h.setAttribute('fill', '#FF8B3D');
+                } else {
+                    h.classList.add('lost');
+                    h.setAttribute('fill', '#C9D6DF');
+                }
+            });
+        }
+
+        function resizeCanvas() {
+            const availW = canvasContainer.clientWidth;
+            const availH = canvasContainer.clientHeight;
+
+            let size = Math.min(availW, availH);
+            size = Math.max(size, 120);
+
+            const cellPx = Math.floor(size / GRID_SIZE);
+            const finalCell = Math.max(cellPx, 6);
+            fieldSize = finalCell * GRID_SIZE;
+
+            canvas.style.width = fieldSize + 'px';
+            canvas.style.height = fieldSize + 'px';
+            canvas.width = fieldSize;
+            canvas.height = fieldSize;
+
+            drawCanvas();
+        }
+
+        function updateScoreUI() {
+            scoreDisplay.textContent = score;
+            if (score > highScore) {
+                highScore = score;
+                highScoreDisplay.textContent = highScore;
+                try { localStorage.setItem('snakeHighScore', highScore); } catch(e) {}
+            }
+        }
+
+        function showResultModal() {
+            resultScore.textContent = score;
+            resultHighScore.textContent = highScore;
+            resultQuestion.textContent = questionIndex + 1;
+            resultCorrect.textContent = correctAnswersCount;
+
+            lastFocusedElement = document.activeElement;
+            resultModal.classList.add('visible');
+            setTimeout(() => modalRestartButton.focus(), 50);
+        }
+
+        function hideResultModal() {
+            resultModal.classList.remove('visible');
+            if (lastFocusedElement && lastFocusedElement.focus) {
+                lastFocusedElement.focus();
+            }
+        }
+
+        /* ===== Экран выбора вида змейки ===== */
+        function openStyleModal() {
+            gameActive = false;
+            if (gameInterval) { clearInterval(gameInterval); gameInterval = null; }
+            styleModal.classList.add('visible');
+            drawStylePreviews();
+        }
+
+        function closeStyleModal() {
+            styleModal.classList.remove('visible');
+        }
+
+        function drawStylePreviews() {
+            document.querySelectorAll('canvas[data-preview]').forEach(previewCanvas => {
+                const pctx = previewCanvas.getContext('2d');
+                const w = previewCanvas.width;
+                const h = previewCanvas.height;
+                pctx.clearRect(0, 0, w, h);
+
+                const style = previewCanvas.dataset.preview;
+                const accent = currentPalette ? currentPalette.accent : '#27AE60';
+                const accent2 = currentPalette ? currentPalette.accent2 : '#2ECC71';
+                const accentDark = currentPalette ? currentPalette.accentDark : '#1E8449';
+
+                const segSize = 16;
+                const gap = 2;
+                const startX = 12;
+                const y = h / 2 - segSize / 2;
+                const count = 6;
+
+                for (let i = 0; i < count; i++) {
+                    const x = startX + i * (segSize + gap);
+                    const isHead = i === count - 1; // голова справа
+                    if (style === 'round') {
+                        const r = segSize / 2;
+                        pctx.fillStyle = isHead ? accent : accent2;
+                        pctx.beginPath();
+                        pctx.arc(x + r, y + r, r, 0, Math.PI * 2);
+                        pctx.fill();
+                    } else {
+                        const radius = segSize * 0.25;
+                        if (isHead) {
+                            pctx.fillStyle = accentDark;
+                        } else {
+                            const t = i / (count - 1);
+                            const c1 = hexToRgb(accent2);
+                            const c2 = hexToRgb(accent);
+                            const rC = Math.round(c2.r + (c1.r - c2.r) * t);
+                            const gC = Math.round(c2.g + (c1.g - c2.g) * t);
+                            const bC = Math.round(c2.b + (c1.b - c2.b) * t);
+                            pctx.fillStyle = `rgba(${rC},${gC},${bC},${0.45 + 0.55 * (i / (count - 1))})`;
+                        }
+                        roundRect(pctx, x, y, segSize, segSize, radius);
+                        pctx.fill();
+                    }
+                }
+            });
+        }
+
+        /* ===== Старт/сброс игры ===== */
+        function resetGame() {
+            hideResultModal();
+            applyRandomPalette();
+            if (gameInterval) { clearInterval(gameInterval); gameInterval = null; }
+            snake = [
+                { x: 10, y: 10 },
+                { x: 9, y: 10 },
+                { x: 8, y: 10 }
+            ];
+            direction = 'right';
+            nextDirection = 'right';
+            score = 0;
+            lives = MAX_LIVES;
+            questionIndex = 0;
+            correctAnswersCount = 0;
+            gameActive = true;
+            frozenUntil = 0;
+            statusMessage.textContent = '';
+            statusMessage.className = 'status';
+            updateScoreUI();
+            updateLivesUI();
+
+            refreshPreparedQuestion();
+            if (fieldSize === 0) resizeCanvas();
+            placeAnswerApples(preparedQuestion);
+
+            drawCanvas();
+            canvas.focus();
+            gameInterval = setInterval(gameTick, TICK_INTERVAL_MS);
+        }
+
+        function loseLife() {
+            lives--;
+            updateLivesUI();
+            if (lives <= 0) {
+                gameActive = false;
+                statusMessage.textContent = '';
+                statusMessage.className = 'status';
+                if (gameInterval) { clearInterval(gameInterval); gameInterval = null; }
+                drawCanvas();
+                showResultModal();
+                return false;
+            }
+            return true;
+        }
+
+        function nextQuestion() {
+            questionIndex = (questionIndex + 1) % QUESTIONS.length;
+            refreshPreparedQuestion();
+            placeAnswerApples(preparedQuestion);
+            drawCanvas();
+        }
+
+        function gameTick() {
+            if (!gameActive) return;
+            // Заморозка после неверного ответа
+            if (performance.now() < frozenUntil) return;
+
+            if (nextDirection === 'up' && direction !== 'down') direction = nextDirection;
+            else if (nextDirection === 'down' && direction !== 'up') direction = nextDirection;
+            else if (nextDirection === 'left' && direction !== 'right') direction = nextDirection;
+            else if (nextDirection === 'right' && direction !== 'left') direction = nextDirection;
+
+            const head = snake[0];
+            let newHead = { x: head.x, y: head.y };
+            switch (direction) {
+                case 'right': newHead.x += 1; break;
+                case 'left':  newHead.x -= 1; break;
+                case 'up':    newHead.y -= 1; break;
+                case 'down':  newHead.y += 1; break;
+            }
+
+            if (newHead.x < 0) newHead.x = GRID_SIZE - 1;
+            if (newHead.x >= GRID_SIZE) newHead.x = 0;
+            if (newHead.y < 0) newHead.y = GRID_SIZE - 1;
+            if (newHead.y >= GRID_SIZE) newHead.y = 0;
+
+            const bodyToCheck = snake.slice(0, -1);
+            if (bodyToCheck.some(seg => seg.x === newHead.x && seg.y === newHead.y)) {
+                if (!loseLife()) { drawCanvas(); return; }
+                snake = [
+                    { x: 10, y: 10 },
+                    { x: 9, y: 10 },
+                    { x: 8, y: 10 }
+                ];
+                direction = 'right';
+                nextDirection = 'right';
+                statusMessage.textContent = `Столкновение с собой. Осталось жизней: ${lives}.`;
+                statusMessage.className = 'status error';
+                drawCanvas();
+                return;
+            }
+
+            snake = [newHead, ...snake];
+
+            const eatenIdx = answerApples.findIndex(a => a.circleX === newHead.x && a.circleY === newHead.y);
+            if (eatenIdx !== -1) {
+                const eaten = answerApples[eatenIdx];
+                answerApples = [];
+
+                if (eaten.isCorrect) {
+                    score++;
+                    correctAnswersCount++;
+                    updateScoreUI();
+                    statusMessage.textContent = 'Верно! +1 очко.';
+                    statusMessage.className = 'status success';
+                    nextQuestion();
+                } else {
+                    snake.pop();
+                    const correctText = preparedQuestion.options[preparedQuestion.correct];
+                    if (!loseLife()) { drawCanvas(); return; }
+                    statusMessage.textContent = `Неверно. Правильный ответ: ${correctText}. Осталось жизней: ${lives}.`;
+                    statusMessage.className = 'status error';
+                    // Задержка, чтобы успеть прочитать правильный ответ
+                    frozenUntil = performance.now() + WRONG_ANSWER_DELAY_MS;
+                    drawCanvas();
+                    setTimeout(() => {
+                        if (!gameActive) return;
+                        nextQuestion();
+                    }, WRONG_ANSWER_DELAY_MS);
+                }
+                return;
+            } else {
+                snake.pop();
+            }
+
+            drawCanvas();
+        }
+
+        /* ===== Отрисовка ===== */
+        function drawCanvas() {
+            const cw = canvas.width;
+            const ch = canvas.height;
+            const cell = cw / GRID_SIZE;
+
+            ctx.clearRect(0, 0, cw, ch);
+
+            const palette = currentPalette || PALETTES[0];
+
+            ctx.fillStyle = palette.canvasBg;
+            ctx.fillRect(0, 0, cw, ch);
+            ctx.strokeStyle = palette.border;
+            ctx.lineWidth = 1;
+            for (let i = 0; i <= GRID_SIZE; i++) {
+                ctx.beginPath();
+                ctx.moveTo(i * cell, 0);
+                ctx.lineTo(i * cell, ch);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(0, i * cell);
+                ctx.lineTo(cw, i * cell);
+                ctx.stroke();
+            }
+
+            /* Подписи вариантов на тёмной плашке */
+            for (const apple of answerApples) {
+                if (apple.labelW > 0) {
+                    const lx = apple.labelX * cell;
+                    const ly = apple.labelY * cell;
+                    const lw = apple.labelW;
+                    const lh = apple.labelH;
+                    const radius = Math.min(8, cell * 0.3);
+
+                    ctx.shadowColor = 'rgba(0,0,0,0.18)';
+                    ctx.shadowBlur = 6;
+                    ctx.shadowOffsetY = 2;
+                    ctx.fillStyle = '#2C3E50';
+                    roundRect(ctx, lx, ly, lw, lh, radius);
+                    ctx.fill();
+                    ctx.shadowBlur = 0;
+                    ctx.shadowOffsetY = 0;
+
+                    ctx.fillStyle = '#FFFFFF';
+                    const fontSize = Math.max(11, cell * 0.52);
+                    ctx.font = `800 ${fontSize}px "Nunito", Arial, sans-serif`;
+                    ctx.textAlign = 'left';
+                    ctx.textBaseline = 'middle';
+                    const paddingX = Math.max(8, cell * 0.3);
+                    ctx.fillText(apple.value, lx + paddingX, ly + lh / 2);
+                }
+            }
+
+            /* Кружки-яблоки: радиальный градиент-свечение + заливка accent2 + обводка accentDark + блик */
+            for (const apple of answerApples) {
+                const fx = apple.circleX * cell;
+                const fy = apple.circleY * cell;
+                const cx = fx + cell / 2;
+                const cy = fy + cell / 2;
+                const r = cell / 2 - Math.max(1, cell * 0.1);
+
+                // Свечение
+                const glow = ctx.createRadialGradient(cx, cy, r * 0.1, cx, cy, r * 1.6);
+                glow.addColorStop(0, hexToRgba(palette.accent2, 0.55));
+                glow.addColorStop(0.6, hexToRgba(palette.accent2, 0.18));
+                glow.addColorStop(1, hexToRgba(palette.accent2, 0));
+                ctx.fillStyle = glow;
+                ctx.beginPath();
+                ctx.arc(cx, cy, r * 1.6, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Заливка accent2
+                ctx.fillStyle = palette.accent2;
+                ctx.beginPath();
+                ctx.arc(cx, cy, r, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Обводка accentDark
+                ctx.strokeStyle = palette.accentDark;
+                ctx.lineWidth = Math.max(2, cell * 0.08);
+                ctx.beginPath();
+                ctx.arc(cx, cy, r, 0, Math.PI * 2);
+                ctx.stroke();
+
+                // Блик
+                const shine = ctx.createRadialGradient(
+                    cx - r * 0.35, cy - r * 0.35, r * 0.05,
+                    cx - r * 0.35, cy - r * 0.35, r * 0.9
+                );
+                shine.addColorStop(0, 'rgba(255,255,255,0.85)');
+                shine.addColorStop(0.5, 'rgba(255,255,255,0.25)');
+                shine.addColorStop(1, 'rgba(255,255,255,0)');
+                ctx.fillStyle = shine;
+                ctx.beginPath();
+                ctx.arc(cx, cy, r, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            /* Змейка */
+            for (let i = 0; i < snake.length; i++) {
+                const seg = snake[i];
+                const sx = seg.x * cell;
+                const sy = seg.y * cell;
+                const isHead = i === 0;
+
+                if (snakeStyle === 'square') {
+                    const inset = Math.max(1, cell * 0.08);
+                    const rx = sx + inset;
+                    const ry = sy + inset;
+                    const rw = cell - inset * 2;
+                    const rh = cell - inset * 2;
+                    const radius = rw * 0.28;
+
+                    if (isHead) {
+                        ctx.fillStyle = palette.accentDark;
+                        ctx.shadowColor = palette.shadow;
+                        ctx.shadowBlur = Math.min(14, cell * 0.5);
+                    } else {
+                        const t = i / Math.max(1, snake.length - 1);
+                        const alpha = 0.45 + 0.55 * (1 - t);
+                        const c1 = hexToRgb(palette.accent2);
+                        const c2 = hexToRgb(palette.accent);
+                        const rC = Math.round(c2.r + (c1.r - c2.r) * t);
+                        const gC = Math.round(c2.g + (c1.g - c2.g) * t);
+                        const bC = Math.round(c2.b + (c1.b - c2.b) * t);
+                        ctx.fillStyle = `rgba(${rC},${gC},${bC},${alpha})`;
+                        ctx.shadowColor = palette.shadowSoft;
+                        ctx.shadowBlur = Math.min(8, cell * 0.3);
+                    }
+                    roundRect(ctx, rx, ry, rw, rh, radius);
+                    ctx.fill();
+                    ctx.shadowBlur = 0;
+
+                    if (isHead) {
+                        drawEyes(sx, sy, cell, palette);
+                    }
+                } else {
+                    const radius = cell / 2 - (isHead ? Math.max(1, cell*0.06) : Math.max(1, cell*0.12));
+
+                    if (isHead) {
+                        ctx.fillStyle = palette.accent;
+                        ctx.shadowColor = palette.shadow;
+                        ctx.shadowBlur = Math.min(14, cell * 0.5);
+                    } else {
+                        const t = i / Math.max(1, snake.length - 1);
+                        const c1 = hexToRgb(palette.accent2);
+                        const c2 = hexToRgb(palette.accent);
+                        const rC = Math.round(c1.r + (c2.r - c1.r) * t);
+                        const gC = Math.round(c1.g + (c2.g - c1.g) * t);
+                        const bC = Math.round(c1.b + (c2.b - c1.b) * t);
+                        ctx.fillStyle = `rgb(${rC}, ${gC}, ${bC})`;
+                        ctx.shadowColor = palette.shadowSoft;
+                        ctx.shadowBlur = Math.min(8, cell * 0.3);
+                    }
+                    ctx.beginPath();
+                    ctx.arc(sx + cell/2, sy + cell/2, radius, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.shadowBlur = 0;
+
+                    if (isHead) {
+                        drawEyes(sx, sy, cell, palette);
+                    }
+                }
+            }
+            ctx.shadowBlur = 0;
+        }
+
+        /* ===== Глаза головы: 4 позиции по direction ===== */
+        function drawEyes(sx, sy, cell, palette) {
+            const eyeR = Math.max(1.5, cell * 0.11);
+            const pupilR = Math.max(0.8, cell * 0.055);
+
+            let e1x, e1y, e2x, e2y;
+            let pdx = 0, pdy = 0;
+
+            if (direction === 'right') {
+                e1x = sx + cell * 0.68; e1y = sy + cell * 0.30;
+                e2x = sx + cell * 0.68; e2y = sy + cell * 0.70;
+                pdx = 1; pdy = 0;
+            } else if (direction === 'left') {
+                e1x = sx + cell * 0.32; e1y = sy + cell * 0.30;
+                e2x = sx + cell * 0.32; e2y = sy + cell * 0.70;
+                pdx = -1; pdy = 0;
+            } else if (direction === 'up') {
+                e1x = sx + cell * 0.30; e1y = sy + cell * 0.32;
+                e2x = sx + cell * 0.70; e2y = sy + cell * 0.32;
+                pdx = 0; pdy = -1;
+            } else { // down
+                e1x = sx + cell * 0.30; e1y = sy + cell * 0.68;
+                e2x = sx + cell * 0.70; e2y = sy + cell * 0.68;
+                pdx = 0; pdy = 1;
+            }
+
+            ctx.fillStyle = '#FFFFFF';
+            ctx.beginPath();
+            ctx.arc(e1x, e1y, eyeR, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(e2x, e2y, eyeR, 0, Math.PI * 2);
+            ctx.fill();
+
+            const off = cell * 0.04;
+            ctx.fillStyle = '#1A1A1A';
+            ctx.beginPath();
+            ctx.arc(e1x + pdx * off, e1y + pdy * off, pupilR, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(e2x + pdx * off, e2y + pdy * off, pupilR, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        function hexToRgb(hex) {
+            const h = hex.replace('#', '');
+            return {
+                r: parseInt(h.substring(0, 2), 16),
+                g: parseInt(h.substring(2, 4), 16),
+                b: parseInt(h.substring(4, 6), 16)
+            };
+        }
+
+        function hexToRgba(hex, a) {
+            const { r, g, b } = hexToRgb(hex);
+            return `rgba(${r},${g},${b},${a})`;
+        }
+
+        function roundRect(ctx, x, y, w, h, r) {
+            if (w < 2 * r) r = w / 2;
+            if (h < 2 * r) r = h / 2;
+            ctx.beginPath();
+            ctx.moveTo(x + r, y);
+            ctx.lineTo(x + w - r, y);
+            ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+            ctx.lineTo(x + w, y + h - r);
+            ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+            ctx.lineTo(x + r, y + h);
+            ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+            ctx.lineTo(x, y + r);
+            ctx.quadraticCurveTo(x, y, x + r, y);
+            ctx.closePath();
+        }
+
+        function changeDirection(newDir) {
+            if (!gameActive) return;
+            if ((direction === 'up' && newDir === 'down') ||
+                (direction === 'down' && newDir === 'up') ||
+                (direction === 'left' && newDir === 'right') ||
+                (direction === 'right' && newDir === 'left')) return;
+            nextDirection = newDir;
+        }
+
+        function handleKeyDown(e) {
+            const code = e.code;
+            const key = e.key;
+
+            if (styleModal.classList.contains('visible')) {
+                if (code === 'Enter' || code === 'Space') {
+                    e.preventDefault();
+                    confirmStyleAndStart();
+                }
+                return;
+            }
+
+            if (resultModal.classList.contains('visible')) {
+                if (code === 'Enter' || code === 'Space') {
+                    e.preventDefault();
+                    resetGame();
+                }
+                return;
+            }
+
+            if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(code)) {
+                e.preventDefault();
+            }
+            if (!gameActive) {
+                if (code === 'Space' || code === 'Enter') { e.preventDefault(); resetGame(); }
+                return;
+            }
+
+            // Английская раскладка
+            if (code === 'ArrowUp' || code === 'KeyW')    { changeDirection('up'); return; }
+            if (code === 'ArrowDown' || code === 'KeyS')  { changeDirection('down'); return; }
+            if (code === 'ArrowLeft' || code === 'KeyA')  { changeDirection('left'); return; }
+            if (code === 'ArrowRight' || code === 'KeyD') { changeDirection('right'); return; }
+
+            // Русская раскладка (ЦФЫВ)
+            if (key === 'ц' || key === 'Ц') { changeDirection('up'); return; }
+            if (key === 'ы' || key === 'Ы') { changeDirection('down'); return; }
+            if (key === 'ф' || key === 'Ф') { changeDirection('left'); return; }
+            if (key === 'в' || key === 'В') { changeDirection('right'); return; }
+        }
+
+        /* ===== Свайпы ===== */
+        let _tx = 0, _ty = 0;
+        canvas.addEventListener('touchstart', e => {
+            const t = e.touches[0];
+            _tx = t.clientX; _ty = t.clientY;
+            e.preventDefault();
+        }, { passive: false });
+        canvas.addEventListener('touchend', e => {
+            if (!gameActive) return;
+            const t = e.changedTouches[0];
+            const dx = t.clientX - _tx, dy = t.clientY - _ty;
+            if (Math.abs(dx) < 24 && Math.abs(dy) < 24) return;
+            changeDirection(Math.abs(dx) > Math.abs(dy)
+                ? (dx > 0 ? 'right' : 'left')
+                : (dy > 0 ? 'down' : 'up'));
+            e.preventDefault();
+        }, { passive: false });
+        canvas.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+
+        /* ===== Выбор вида змейки ===== */
+        function confirmStyleAndStart() {
+            const selected = document.querySelector('.style-option.selected');
+            if (selected) snakeStyle = selected.dataset.style;
+            closeStyleModal();
+            resetGame();
+        }
+
+        document.querySelectorAll('.style-option').forEach(opt => {
+            opt.addEventListener('click', () => {
+                document.querySelectorAll('.style-option').forEach(o => o.classList.remove('selected'));
+                opt.classList.add('selected');
+            });
+            opt.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    opt.click();
+                }
+            });
+        });
+
+        styleConfirmButton.addEventListener('click', confirmStyleAndStart);
+
+        restartButton.addEventListener('click', () => {
+            // При «Заново» показываем выбор вида змейки
+            openStyleModal();
+        });
+        modalRestartButton.addEventListener('click', resetGame);
+        document.addEventListener('keydown', handleKeyDown);
+        canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+        let resizeTimeout = null;
+        window.addEventListener('resize', () => {
+            if (resizeTimeout) clearTimeout(resizeTimeout);
+            resizeTimeout = setTimeout(() => {
+                resizeCanvas();
+                if (!gameActive) drawCanvas();
+            }, 150);
+        });
+        window.addEventListener('orientationchange', () => setTimeout(resizeCanvas, 200));
+
+        if (window.ResizeObserver) {
+            new ResizeObserver(() => resizeCanvas()).observe(canvasContainer);
+        }
+
+        window.addEventListener('load', () => {
+            applyRandomPalette();
+            resizeCanvas();
+            // Показываем выбор вида змейки при запуске
+            const savedStyle = null;
+            try { /* localStorage может быть недоступен */ } catch(e) {}
+            const defaultOpt = document.querySelector('.style-option[data-style="round"]');
+            if (defaultOpt) defaultOpt.classList.add('selected');
+            drawStylePreviews();
+            styleModal.classList.add('visible');
+            gameActive = false;
+        });
+
+        if (document.readyState === 'complete') {
+            applyRandomPalette();
+            resizeCanvas();
+            const defaultOpt = document.querySelector('.style-option[data-style="round"]');
+            if (defaultOpt) defaultOpt.classList.add('selected');
+            drawStylePreviews();
+            styleModal.classList.add('visible');
+            gameActive = false;
+        }
+    })();
+</script>
+</body>
+</html>
